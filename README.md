@@ -51,6 +51,56 @@ jfet-analyzer/
     └── transfer_curve.png
 ```
 
+## Web App (Lab 06) · FET Bias & Q-Point Analyzer
+
+เว็บแอป Flask ภาษาไทยสำหรับวิเคราะห์ DC Bias ของ N-channel FET 3 ตระกูล
+(JFET, d-MOSFET, e-MOSFET) ผ่าน 9 วงจร EE01–EE09 (Fixed / Self / Voltage Divider /
+Drain Feedback) แสดง Q-point (`IDQ, VGSQ, VDSQ`), Node Voltages (`VG, VS, VD`),
+Operating Status, กราฟ Transfer × Bias Line, Drain Load Line, Schematic และสมการที่ใช้
+
+### ติดตั้งและรัน
+
+```
+python -m pip install -r requirements.txt
+python app.py
+```
+
+เปิด http://127.0.0.1:5000
+
+### หน่วยในหน้าเว็บ
+
+| ปริมาณ | หน่วย |
+|---|---|
+| แรงดัน (VDD, VG, VP, VT, VGS, VDS) | V |
+| ความต้านทาน (RD, RS, R1, R2) | kΩ |
+| กระแส (IDSS, IDQ) | mA |
+| ค่าคงที่ K ของ e-MOSFET | mA/V² |
+
+### รัน test
+
+```
+python -m unittest discover -s tests -v
+```
+
+### โครงสร้าง (Lab 06)
+
+```
+app.py                  # Flask route หน้าเดียว GET /
+fet_analyzer/
+  device.py             # Shockley (JFET/d-MOSFET) และ Square-law (e-MOSFET)
+  bias.py               # Bias Line VGS = A − B·ID + registry EE01–EE09
+  solver.py             # หา Q-point, กรองราก, ตรวจ Operating Region
+  report.py             # สมการแทนค่าคำอธิบายผล
+  charts.py             # กราฟ SVG (Transfer × Bias, Drain Load Line)
+  schematics.py         # วงจร SVG ตามชนิด FET และวิธีไบอัส
+  units.py              # แปลงหน่วย UI ↔ SI
+templates/index.html
+static/style.css
+tests/
+```
+
+> `src/` เดิมของ Lab 5 ยังใช้ได้ตามปกติ (CLI) และไม่ได้ถูกแก้ไข
+
 ## ข้อจำกัดของแบบจำลอง
 
 - ใช้ได้เฉพาะ N-channel JFET ในย่าน Saturation (`VDS ≥ VGS − VP`) ช่วง `VP ≤ VGS ≤ 0`

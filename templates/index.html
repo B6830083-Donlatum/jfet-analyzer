@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FET Bias & Q-Point Analyzer · Lab 06</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="hero">
+  <div class="shell">
+    <p class="overline">ENG29 2121 · Computer Programming for Electrical Engineers</p>
+    <h1>FET Bias & Q-Point Analyzer</h1>
+    <p class="subtitle">Lab 06 · วิเคราะห์ DC Bias ของ JFET, d-MOSFET และ e-MOSFET (EE01–EE09)</p>
+  </div>
+</header>
+
+<main class="shell">
+  <section class="card">
+    <h2>เลือกวงจรและกำหนดค่า</h2>
+    <form method="get" action="/">
+      <label class="field case-field">วงจร
+        <select name="case">
+          {% for cid, c in cases.items() %}
+          <option value="{{ cid }}" {% if cid == case_id %}selected{% endif %}>{{ cid }} · {{ c.label_th }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <div class="grid">
+        {% for key, value in values.items() %}
+        <label class="field">{{ field_labels[key] }} ({{ field_units[key] }})
+          <input name="{{ key }}" value="{{ raw[key] }}" inputmode="decimal" autocomplete="off">
+        </label>
+        {% endfor %}
+      </div>
+      <button type="submit">คำนวณ</button>
+    </form>
+    <p class="presets">ใช้ค่าตัวอย่าง:
+      {% for cid in cases %}<a href="{{ url_for('index', case=cid) }}">{{ cid }}</a>{% endfor %}
+    </p>
+  </section>
+
+  {% if errors %}
+  <section class="card error-box">
+    <h2>ข้อมูลไม่ถูกต้อง</h2>
+    <ul>
+      {% for e in errors %}<li>{{ e }}</li>{% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  {% if result %}
+  <section class="card">
+    <h2>ผลการวิเคราะห์ · {{ case_id }} · {{ case_def.label_th }}</h2>
+    <p class="badge badge-{{ result.status }}">{{ status_labels[result.status] }}</p>
+    <p class="message">{{ result.message_th }}</p>
+    {% if display %}
+    <table class="qtable">
+      <tr><th>IDQ</th><td>{{ display.idq }}</td><th>VGSQ</th><td>{{ display.vgsq }}</td></tr>
+      <tr><th>VDSQ</th><td>{{ display.vdsq }}</td><th>Region</th><td>{{ result.region or "—" }}</td></tr>
+      <tr><th>VG</th><td>{{ display.vg }}</td><th>VS</th><td>{{ display.vs }}</td></tr>
+      <tr><th>VD</th><td>{{ display.vd }}</td><th></th><td></td></tr>
+    </table>
+    <p class="note">RG ไม่มีผลต่อ DC ในแบบจำลองอุดมคติ (IG ≈ 0) · นิยามแรงดัน: VGS = VG − VS (อ้างจาก Gate เทียบ Source), VDS = VD − VS</p>
+    {% endif %}
+  </section>
+
+  {% if equations %}
+  <section class="card">
+    <h2>สมการที่ใช้</h2>
+    {% for line in equations %}
+    <div class="equation">
+      <b>{{ line.label }}</b>
+      <code>{{ line.text }}</code>
+    </div>
+    {% endfor %}
+  </section>
+  {% endif %}
+
+  {% if transfer_svg %}
+  <section class="card">
+    <h2>กราฟและวงจร</h2>
+    <div class="chart-grid">
+      <div class="chart">{{ transfer_svg|safe }}</div>
+      <div class="chart">{{ load_svg|safe }}</div>
+    </div>
+    <div class="schematic">{{ schematic_svg|safe }}</div>
+  </section>
+  {% endif %}
+  {% endif %}
+</main>
+
+<footer class="shell">
+  <p>ENG29 2121 · Lab 06 · FET Bias & Q-Point Analyzer · N-channel DC ideal model</p>
+</footer>
+</body>
+</html>

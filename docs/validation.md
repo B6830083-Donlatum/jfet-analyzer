@@ -50,3 +50,27 @@ ID = 0.008(1 − (−ID×1000)/(−4))² = 0.008(1 − 250·ID)²
 
 หมายเหตุ: ค่า Observed มาจากการรันโค้ดจริงในเครื่อง (ควรรันซ้ำด้วยตัวเองเพื่อยืนยัน)
 
+## Web App (Lab 06) · Reference Cases
+
+รัน `python app.py` เปิด http://127.0.0.1:5000 (หน่วย UI: V, kΩ, mA, mA/V²)
+Observed ดึงจากหน้าเว็บจริงด้วยสคริปต์ smoke test (server พอร์ต 5057) เมื่อ 2026-12-22
+
+| Case | Input | Expected | Observed | PASS/FAIL |
+|---|---|---|---|---|
+| EE01 | VDD=15, VG=−1, RD=2, IDSS=8, VP=−4 | IDQ=4.5 mA, VGSQ=−1 V, VDSQ=6 V, Valid | IDQ=4.500 mA, VGSQ=−1.000 V, VDSQ=6.000 V, Saturation | PASS |
+| EE02 | VDD=15, RD=2, RS=1, IDSS=8, VP=−4 | IDQ=2 mA, VGSQ=−2 V, VDSQ=9 V, Valid | IDQ=2.000 mA, VGSQ=−2.000 V, VDSQ=9.000 V, Saturation | PASS |
+| EE03 | VDD=15, RD=1, RS=1, R1=400, R2=100, IDSS=8, VP=−4 | IDQ≈4.127 mA, VGSQ≈−1.127 V, VDSQ≈6.746 V, Valid | IDQ=4.127 mA, VGSQ=−1.127 V, VDSQ=6.746 V, Saturation | PASS |
+| EE04 | VDD=15, VG=+1, RD=0.5, IDSS=8, VP=−4 | IDQ=12.5 mA, VGSQ=1 V, VDSQ=8.75 V, Valid | IDQ=12.500 mA, VGSQ=1.000 V, VDSQ=8.750 V, Saturation | PASS |
+| EE05 | VDD=15, RD=1, RS=1, IDSS=8, VP=−4 | IDQ=2 mA, VGSQ=−2 V, VDSQ=11 V, Valid | IDQ=2.000 mA, VGSQ=−2.000 V, VDSQ=11.000 V, Saturation | PASS |
+| EE06 | VDD=15, RD=0.5, RS=0.2, R1=400, R2=100, IDSS=8, VP=−4 | IDQ≈11.266 mA, VGSQ≈0.747 V, VDSQ≈7.114 V, Valid | IDQ=11.266 mA, VGSQ=0.747 V, VDSQ=7.114 V, Saturation | PASS |
+| EE07 | VDD=15, VG=+4, RD=2, VT=2, K=1 | IDQ=4 mA, VGSQ=4 V, VDSQ=7 V, Valid | IDQ=4.000 mA, VGSQ=4.000 V, VDSQ=7.000 V, Saturation | PASS |
+| EE08 | VDD=15, RD=2, RS=0.5, R1=200, R2=100, VT=2, K=0.5 | IDQ=2 mA, VGSQ=4 V, VDSQ=10 V, Valid | IDQ=2.000 mA, VGSQ=4.000 V, VDSQ=10.000 V, Saturation | PASS |
+| EE09 | VDD=12, RD=2, VT=2, K=1 (Gate→Drain ผ่าน RG) | IDQ=4 mA, VGSQ=4 V, VDSQ=4 V, Valid | IDQ=4.000 mA, VGSQ=4.000 V, VDSQ=4.000 V, Saturation | PASS |
+| Edge | EE07, VG=1 (< VT) | Cutoff, IDQ=0 | Cutoff: IDQ=0.000 mA, VGSQ=1.000 V, VDSQ=15.000 V | PASS |
+| Edge | EE02, VDD=6 | Warning (ไม่ผ่าน Saturation) | คำเตือน: VDSQ=0.000 V < VGS−VP=2 V (Ohmic) | PASS |
+| Edge | EE02, VP=+2 | Error ระบุ VP | ผิดพลาด: "VP (VGS(off)) ต้องเป็นค่าติดลบ..." | PASS |
+| Edge | EE02, IDSS=−8 | Error ระบุ IDSS | ผิดพลาด: "IDSS ต้องมากกว่า 0" | PASS |
+
+สรุป: 13/13 PASS · และ `python -m unittest discover -s tests -v` ผ่านทั้ง suite (91 tests)
+
+
