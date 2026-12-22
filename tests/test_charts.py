@@ -89,5 +89,39 @@ class TestRenderSvg(unittest.TestCase):
         self.assertTrue(0 <= cx <= 560 and 0 <= cy <= 380)
 
 
+class TestAnnotations(unittest.TestCase):
+    def test_transfer_intercepts_labelled(self):
+        case = make_circuit("EE02", vdd=15, rd=2, rs=1, idss=8, vp=-4)
+        result = solve_q_point(case)
+        chart = transfer_chart(case.device, result.bias_a_v, result.bias_b_ohm, result)
+        texts = [text for _, _, text in chart.annotations]
+        self.assertIn("VP", texts)
+        self.assertIn("IDSS", texts)
+        self.assertTrue(any("IDSS" in eq for eq in chart.equations))
+
+    def test_emos_threshold_labelled(self):
+        case = make_circuit("EE07", vdd=15, vg=4, rd=2, vt=2, k=1)
+        result = solve_q_point(case)
+        chart = transfer_chart(case.device, result.bias_a_v, result.bias_b_ohm, result)
+        texts = [text for _, _, text in chart.annotations]
+        self.assertIn("VT", texts)
+        self.assertTrue(any("VT" in eq for eq in chart.equations))
+
+    def test_load_line_intercepts_labelled(self):
+        case = make_circuit("EE02", vdd=15, rd=2, rs=1, idss=8, vp=-4)
+        chart = load_line_chart(case.vdd_v, case.rd_ohm, case.rs_ohm, solve_q_point(case))
+        texts = [text for _, _, text in chart.annotations]
+        self.assertIn("VDD", texts)
+        self.assertIn("ID(max)", texts)
+
+    def test_svg_contains_annotations_and_equations(self):
+        case = make_circuit("EE02", vdd=15, rd=2, rs=1, idss=8, vp=-4)
+        result = solve_q_point(case)
+        chart = transfer_chart(case.device, result.bias_a_v, result.bias_b_ohm, result)
+        svg = render_chart_svg(chart)
+        self.assertIn("IDSS", svg)
+        self.assertIn(chart.equations[0], svg)
+
+
 if __name__ == "__main__":
     unittest.main()

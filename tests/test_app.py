@@ -48,6 +48,32 @@ class TestIndexPage(unittest.TestCase):
         self.assertIn("RG ไม่มีผลต่อ DC", html)
         self.assertIn("VGS = VG − VS", html)
 
+    def test_result_panel_shows_extra_values(self):
+        html = self.get()
+        self.assertIn("18.000 mW", html)          # PD = VDSQ × IDQ
+        self.assertIn("2.000 V", html)            # VDS(min)
+        self.assertIn("อิ่มตัว", html)             # Region ภาษาไทย
+        self.assertIn("VP = -4.000 V", html)      # พารามิเตอร์อุปกรณ์
+        self.assertIn("IDSS = 8.000 mA", html)
+
+    def test_rg_field_shown_for_self_bias(self):
+        self.assertIn('name="rg"', self.get())
+
+    def test_rg_field_absent_for_fixed_bias(self):
+        self.assertNotIn('name="rg"', self.get("?case=EE07"))
+
+    def test_rg_does_not_change_q(self):
+        base = self.get("?case=EE02&rg=1000")
+        changed = self.get("?case=EE02&rg=470")
+        self.assertIn("2.000 mA", base)
+        self.assertIn("2.000 mA", changed)
+
+    def test_case_needs_match_defaults(self):
+        from app import CASE_DEFAULTS
+        from fet_analyzer.bias import CASES
+        for case_id, case in CASES.items():
+            self.assertEqual(set(case.needs), set(CASE_DEFAULTS[case_id]), case_id)
+
 
 class TestGraphsAndSchematic(unittest.TestCase):
     def setUp(self):

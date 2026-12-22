@@ -43,6 +43,7 @@ class CircuitInput:
     vg_v: float = 0.0
     rd_ohm: float = 0.0
     rs_ohm: float = 0.0
+    rg_ohm: float = 0.0
     r1_ohm: float = 0.0
     r2_ohm: float = 0.0
 
@@ -61,6 +62,8 @@ class QPointResult:
     roots_a: tuple[float, ...]
     bias_a_v: float
     bias_b_ohm: float
+    vds_min_v: float | None = None
+    pd_w: float | None = None
 
 
 def validate_circuit(case: CircuitInput) -> list[str]:
@@ -77,6 +80,8 @@ def validate_circuit(case: CircuitInput) -> list[str]:
         errors.append("RD ต้องไม่ติดลบ")
     if case.rs_ohm < 0:
         errors.append("RS ต้องไม่ติดลบ")
+    if case.rg_ohm < 0:
+        errors.append("RG ต้องไม่ติดลบ")
     if case_def.method == bias.METHOD_DIVIDER:
         if case.r1_ohm <= 0 or case.r2_ohm <= 0:
             errors.append("R1 และ R2 ต้องมากกว่า 0")
@@ -155,6 +160,8 @@ def solve_q_point(case: CircuitInput) -> QPointResult:
             roots_a=(0.0,),
             bias_a_v=a_v,
             bias_b_ohm=b_ohm,
+            vds_min_v=None,
+            pd_w=0.0,
         )
 
     # 2) หารากของสมการอุปกรณ์ตัดกับ Bias Line
@@ -221,4 +228,6 @@ def solve_q_point(case: CircuitInput) -> QPointResult:
         roots_a=tuple(valid_roots),
         bias_a_v=a_v,
         bias_b_ohm=b_ohm,
+        vds_min_v=vds_min,
+        pd_w=vdsq * idq,
     )

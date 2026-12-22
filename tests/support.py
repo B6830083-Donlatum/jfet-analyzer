@@ -16,5 +16,6 @@ def make_circuit(case_id, **ui):
                       vt_v=ui.pop("vt", 0.0), k_ma_v2=ui.pop("k", 0.0))
     return CircuitInput(case_id=case_id, vdd_v=ui.pop("vdd", 0.0), device=dev,
                         vg_v=ui.pop("vg", 0.0), rd_ohm=ui.pop("rd", 0.0) * 1e3,
-                        rs_ohm=ui.pop("rs", 0.0) * 1e3, r1_ohm=ui.pop("r1", 0.0) * 1e3,
+                        rs_ohm=ui.pop("rs", 0.0) * 1e3, rg_ohm=ui.pop("rg", 0.0) * 1e3,
+                        r1_ohm=ui.pop("r1", 0.0) * 1e3,
                         r2_ohm=ui.pop("r2", 0.0) * 1e3)

@@ -38,13 +38,13 @@ CASES: dict[str, CircuitCase] = {
     "EE01": CircuitCase("EE01", FAMILY_JFET, METHOD_FIXED, "JFET · Fixed Bias",
                         ("vdd", "vg", "rd", "idss", "vp")),
     "EE02": CircuitCase("EE02", FAMILY_JFET, METHOD_SELF, "JFET · Self-Bias",
-                        ("vdd", "rd", "rs", "idss", "vp")),
+                        ("vdd", "rd", "rs", "rg", "idss", "vp")),
     "EE03": CircuitCase("EE03", FAMILY_JFET, METHOD_DIVIDER, "JFET · Voltage Divider",
                         ("vdd", "rd", "rs", "r1", "r2", "idss", "vp")),
     "EE04": CircuitCase("EE04", FAMILY_DMOSFET, METHOD_FIXED, "d-MOSFET · Fixed Bias",
                         ("vdd", "vg", "rd", "idss", "vp")),
     "EE05": CircuitCase("EE05", FAMILY_DMOSFET, METHOD_SELF, "d-MOSFET · Self-Bias",
-                        ("vdd", "rd", "rs", "idss", "vp")),
+                        ("vdd", "rd", "rs", "rg", "idss", "vp")),
     "EE06": CircuitCase("EE06", FAMILY_DMOSFET, METHOD_DIVIDER, "d-MOSFET · Voltage Divider",
                         ("vdd", "rd", "rs", "r1", "r2", "idss", "vp")),
     "EE07": CircuitCase("EE07", FAMILY_EMOSFET, METHOD_FIXED, "e-MOSFET · Fixed Bias",
@@ -52,7 +52,7 @@ CASES: dict[str, CircuitCase] = {
     "EE08": CircuitCase("EE08", FAMILY_EMOSFET, METHOD_DIVIDER, "e-MOSFET · Voltage Divider",
                         ("vdd", "rd", "rs", "r1", "r2", "vt", "k")),
     "EE09": CircuitCase("EE09", FAMILY_EMOSFET, METHOD_FEEDBACK, "e-MOSFET · Drain Feedback",
-                        ("vdd", "rd", "vt", "k")),
+                        ("vdd", "rd", "rg", "vt", "k")),
 }
 
 CASE_ORDER = tuple(CASES)

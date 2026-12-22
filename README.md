@@ -57,6 +57,8 @@ jfet-analyzer/
 (JFET, d-MOSFET, e-MOSFET) ผ่าน 9 วงจร EE01–EE09 (Fixed / Self / Voltage Divider /
 Drain Feedback) แสดง Q-point (`IDQ, VGSQ, VDSQ`), Node Voltages (`VG, VS, VD`),
 Operating Status, กราฟ Transfer × Bias Line, Drain Load Line, Schematic และสมการที่ใช้
+แผงผลลัพธ์แสดงเพิ่ม: `VDS(min)` สำหรับ Saturation, กำลังสูญเสีย `PD = VDSQ × IDQ` (mW),
+พารามิเตอร์อุปกรณ์ที่ใช้จริง (`VP`/`IDSS` หรือ `VT`/`K`) และ Region ภาษาไทย
 
 ### ติดตั้งและรัน
 
@@ -72,7 +74,7 @@ python app.py
 | ปริมาณ | หน่วย |
 |---|---|
 | แรงดัน (VDD, VG, VP, VT, VGS, VDS) | V |
-| ความต้านทาน (RD, RS, R1, R2) | kΩ |
+| ความต้านทาน (RD, RS, RG, R1, R2) | kΩ |
 | กระแส (IDSS, IDQ) | mA |
 | ค่าคงที่ K ของ e-MOSFET | mA/V² |
 

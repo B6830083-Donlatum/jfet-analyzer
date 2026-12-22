@@ -64,6 +64,16 @@ class TestJfetDmosfetCases(unittest.TestCase):
         self.assertEqual(r.region, REGION_OHMIC)
         self.assertAlmostEqual(r.vdsq_v, 0.0, places=9)
 
+    def test_ee02_reports_vds_min_and_power(self):
+        r = solve_q_point(make_circuit("EE02", vdd=15, rd=2, rs=1, idss=8, vp=-4))
+        self.assertAlmostEqual(r.vds_min_v, 2.0, places=9)
+        self.assertAlmostEqual(r.pd_w, 0.018, places=9)  # 9 V × 2 mA
+
+    def test_cutoff_power_is_zero(self):
+        r = solve_q_point(make_circuit("EE01", vdd=15, vg=-5, rd=2, idss=8, vp=-4))
+        self.assertEqual(r.pd_w, 0.0)
+        self.assertIsNone(r.vds_min_v)
+
 
 class TestEmosfetCases(unittest.TestCase):
     def test_ee07_emos_fixed(self):

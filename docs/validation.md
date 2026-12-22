@@ -73,4 +73,9 @@ Observed ดึงจากหน้าเว็บจริงด้วยส�
 
 สรุป: 13/13 PASS · และ `python -m unittest discover -s tests -v` ผ่านทั้ง suite (91 tests)
 
+อัปเดต 2026-12-22 (increment 2): หน้าเว็บแสดงเพิ่ม `VDS(min)`, `PD` (mW), พารามิเตอร์อุปกรณ์,
+Region ภาษาไทย และช่อง `RG` สำหรับ Self-Bias/Feedback (RG ไม่มีผลต่อ Q ในแบบจำลองอุดมคติ)
+กราฟมี minor grid + จุดตัดแกนกำกับ และ Schematic ใช้สัญลักษณ์มาตรฐานพร้อมขา G/D/S
+— `python -m unittest discover -s tests -v` ผ่านทั้ง suite (112 tests)
+
 

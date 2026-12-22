@@ -33,6 +33,8 @@ class Chart:
     lines: tuple[ChartLine, ...]
     q_point: tuple[float, float] | None
     q_label: str
+    annotations: tuple[tuple[float, float, str], ...] = ()
+    equations: tuple[str, ...] = ()
 
 
 def _transfer_x_range(dev: DeviceParams, a_v: float, vgsq: float | None) -> tuple[float, float]:
@@ -117,6 +119,14 @@ def transfer_chart(dev: DeviceParams, a_v: float, b_ohm: float,
         q_label = f"Q ({vgsq:.2f} V, {idq_ma:.2f} mA)"
     else:
         q_point, q_label = None, ""
+
+    if dev.family == FAMILY_EMOSFET:
+        annotations = ((dev.vt_v, 0.0, "VT"),)
+        equations = ("ID = K(VGS − VT)²",)
+    else:
+        annotations = ((dev.vp_v, 0.0, "VP"), (0.0, a_to_ma(dev.idss_a), "IDSS"))
+        equations = ("ID = IDSS(1 − VGS/VP)²",)
+
     return Chart(
         title="Transfer Characteristic × Bias Line",
         x_label="VGS (V)",
@@ -126,6 +136,8 @@ def transfer_chart(dev: DeviceParams, a_v: float, b_ohm: float,
         lines=tuple(lines),
         q_point=q_point,
         q_label=q_label,
+        annotations=annotations,
+        equations=equations,
     )
 
 
@@ -153,6 +165,8 @@ def load_line_chart(vdd_v: float, rd_ohm: float, rs_ohm: float,
         lines=(line,),
         q_point=q_point,
         q_label=q_label,
+        annotations=((vdd_v, 0.0, "VDD"), (0.0, id_max_ma, "ID(max)")),
+        equations=("VDS = VDD − ID(RD + RS)",),
     )
 
 
@@ -161,7 +175,7 @@ def load_line_chart(vdd_v: float, rd_ohm: float, rs_ohm: float,
 LEFT = 70
 RIGHT = 20
 TOP = 44
-BOTTOM = 54
+BOTTOM = 84
 TICKS = 5
 
 
@@ -206,14 +220,27 @@ def render_chart_svg(chart: Chart, *, width: int = 560, height: int = 380) -> st
         parts.append(f'<text x="{LEFT - 8}" y="{py(gy) + 4:.1f}" text-anchor="end" '
                      f'font-size="12" fill="#486275">{_fmt_tick(gy)}</text>')
 
+    # minor grid 4 เส้นต่อช่วง major
+    for i in range(TICKS - 1):
+        for j in range(1, 5):
+            gx = x0 + (x1 - x0) * (i + j / 5) / (TICKS - 1)
+            gy = y0 + (y1 - y0) * (i + j / 5) / (TICKS - 1)
+            parts.append(f'<line x1="{px(gx):.1f}" y1="{TOP}" x2="{px(gx):.1f}" '
+                         f'y2="{TOP + plot_h}" stroke="#f0f5f8"/>')
+            parts.append(f'<line x1="{LEFT}" y1="{py(gy):.1f}" x2="{LEFT + plot_w}" '
+                         f'y2="{py(gy):.1f}" stroke="#f0f5f8"/>')
+
     parts.append(f'<path d="M{LEFT} {TOP}V{TOP + plot_h}H{LEFT + plot_w}" fill="none" '
                  f'stroke="#91a8b5" stroke-width="2"/>')
-    parts.append(f'<text x="{LEFT + plot_w / 2}" y="{height - 14}" text-anchor="middle" '
+    parts.append(f'<text x="{LEFT + plot_w / 2}" y="{TOP + plot_h + 40}" text-anchor="middle" '
                  f'font-size="13" fill="#17344b">{escape(chart.x_label)}</text>')
     parts.append(f'<text transform="translate(18 {TOP + plot_h / 2}) rotate(-90)" '
                  f'text-anchor="middle" font-size="13" fill="#17344b">{escape(chart.y_label)}</text>')
-    parts.append(f'<text x="{LEFT}" y="26" font-size="15" font-weight="700" '
+    parts.append(f'<text x="{LEFT}" y="24" font-size="15" font-weight="700" '
                  f'fill="#103658">{escape(chart.title)}</text>')
+    for i, equation in enumerate(chart.equations):
+        parts.append(f'<text x="{LEFT}" y="{39 + i * 15}" font-size="11.5" '
+                     f'font-style="italic" fill="#486275">{escape(equation)}</text>')
 
     for line in chart.lines:
         if not line.points:
@@ -221,6 +248,23 @@ def render_chart_svg(chart: Chart, *, width: int = 560, height: int = 380) -> st
         points = " ".join(f"{px(x):.1f},{py(y):.1f}" for x, y in line.points)
         parts.append(f'<polyline points="{points}" fill="none" stroke="{line.color}" '
                      f'stroke-width="2.6"/>')
+
+    # annotation จุดตัดแกน (เช่น VP, IDSS, VDD)
+    for ax, ay, text in chart.annotations:
+        tx, ty = px(ax), py(ay)
+        if tx < LEFT - 0.5 or tx > LEFT + plot_w + 0.5:
+            continue
+        if ay <= y0 + 1e-9:  # บนแกน x
+            anchor = "middle"
+            if ax >= x1 - 1e-9:
+                anchor = "end"
+            elif ax <= x0 + 1e-9:
+                anchor = "start"
+            parts.append(f'<text x="{tx:.1f}" y="{ty - 7:.1f}" text-anchor="{anchor}" '
+                         f'font-size="11.5" font-weight="700" fill="#486275">{escape(text)}</text>')
+        else:  # บนแกน y
+            parts.append(f'<text x="{tx + 6:.1f}" y="{ty + 4:.1f}" text-anchor="start" '
+                         f'font-size="11.5" font-weight="700" fill="#486275">{escape(text)}</text>')
 
     if chart.q_point is not None:
         qx, qy = px(chart.q_point[0]), py(chart.q_point[1])
@@ -235,9 +279,9 @@ def render_chart_svg(chart: Chart, *, width: int = 560, height: int = 380) -> st
 
     legend_x = LEFT
     for line in chart.lines:
-        parts.append(f'<line x1="{legend_x}" y1="{height - 34}" x2="{legend_x + 18}" '
-                     f'y2="{height - 34}" stroke="{line.color}" stroke-width="3"/>')
-        parts.append(f'<text x="{legend_x + 24}" y="{height - 30}" font-size="11.5" '
+        parts.append(f'<line x1="{legend_x}" y1="{TOP + plot_h + 64}" x2="{legend_x + 18}" '
+                     f'y2="{TOP + plot_h + 64}" stroke="{line.color}" stroke-width="3"/>')
+        parts.append(f'<text x="{legend_x + 24}" y="{TOP + plot_h + 68}" font-size="11.5" '
                      f'fill="#486275">{escape(line.label)}</text>')
         legend_x += 24 + 7 * len(line.label) + 34
 

@@ -9,10 +9,18 @@ import math
 from flask import Flask, render_template, request
 
 from fet_analyzer import bias, charts, report, schematics
-from fet_analyzer.device import DeviceParams
-from fet_analyzer.solver import STATUS_ERROR, CircuitInput, solve_q_point
+from fet_analyzer.device import FAMILY_EMOSFET, DeviceParams
+from fet_analyzer.solver import (
+    REGION_CUTOFF,
+    REGION_OHMIC,
+    REGION_SATURATION,
+    STATUS_ERROR,
+    CircuitInput,
+    solve_q_point,
+)
 from fet_analyzer.units import (
     fmt_ma,
+    fmt_mw,
     fmt_v,
     k_ma_v2_to_a_v2,
     kohm_to_ohm,
@@ -26,14 +34,14 @@ DEFAULT_CASE_ID = "EE02"
 # ค่าตัวอย่างหน่วย UI (V, kΩ, mA, mA/V²) ตามใบงาน/ค่าที่เลือกไว้สำหรับ EE01, EE05
 CASE_DEFAULTS: dict[str, dict[str, float]] = {
     "EE01": {"vdd": 15.0, "vg": -1.0, "rd": 2.0, "idss": 8.0, "vp": -4.0},
-    "EE02": {"vdd": 15.0, "rd": 2.0, "rs": 1.0, "idss": 8.0, "vp": -4.0},
+    "EE02": {"vdd": 15.0, "rd": 2.0, "rs": 1.0, "rg": 1000.0, "idss": 8.0, "vp": -4.0},
     "EE03": {"vdd": 15.0, "rd": 1.0, "rs": 1.0, "r1": 400.0, "r2": 100.0, "idss": 8.0, "vp": -4.0},
     "EE04": {"vdd": 15.0, "vg": 1.0, "rd": 0.5, "idss": 8.0, "vp": -4.0},
-    "EE05": {"vdd": 15.0, "rd": 1.0, "rs": 1.0, "idss": 8.0, "vp": -4.0},
+    "EE05": {"vdd": 15.0, "rd": 1.0, "rs": 1.0, "rg": 1000.0, "idss": 8.0, "vp": -4.0},
     "EE06": {"vdd": 15.0, "rd": 0.5, "rs": 0.2, "r1": 400.0, "r2": 100.0, "idss": 8.0, "vp": -4.0},
     "EE07": {"vdd": 15.0, "vg": 4.0, "rd": 2.0, "vt": 2.0, "k": 1.0},
     "EE08": {"vdd": 15.0, "rd": 2.0, "rs": 0.5, "r1": 200.0, "r2": 100.0, "vt": 2.0, "k": 0.5},
-    "EE09": {"vdd": 12.0, "rd": 2.0, "vt": 2.0, "k": 1.0},
+    "EE09": {"vdd": 12.0, "rd": 2.0, "rg": 1000.0, "vt": 2.0, "k": 1.0},
 }
 
 FIELD_LABELS = {
@@ -41,6 +49,7 @@ FIELD_LABELS = {
     "vg": "VG / VGG",
     "rd": "RD",
     "rs": "RS",
+    "rg": "RG",
     "r1": "R1",
     "r2": "R2",
     "idss": "IDSS",
@@ -54,6 +63,7 @@ FIELD_UNITS = {
     "vg": "V",
     "rd": "kΩ",
     "rs": "kΩ",
+    "rg": "kΩ",
     "r1": "kΩ",
     "r2": "kΩ",
     "idss": "mA",
@@ -67,6 +77,12 @@ STATUS_LABELS_TH = {
     "cutoff": "Cutoff",
     "warning": "คำเตือน",
     "error": "ผิดพลาด",
+}
+
+REGION_LABELS_TH = {
+    REGION_SATURATION: "อิ่มตัว (Saturation)",
+    REGION_OHMIC: "โอห์มมิก (Ohmic)",
+    REGION_CUTOFF: "Cutoff",
 }
 
 
@@ -117,6 +133,7 @@ def build_circuit(case_id: str, values: dict[str, float]) -> CircuitInput:
         vg_v=values.get("vg", 0.0),
         rd_ohm=kohm_to_ohm(values.get("rd", 0.0)),
         rs_ohm=kohm_to_ohm(values.get("rs", 0.0)),
+        rg_ohm=kohm_to_ohm(values.get("rg", 0.0)),
         r1_ohm=kohm_to_ohm(values.get("r1", 0.0)),
         r2_ohm=kohm_to_ohm(values.get("r2", 0.0)),
     )
@@ -132,7 +149,16 @@ def display_values(result) -> dict[str, str]:
         "vg": fmt_v(result.vg_v),
         "vs": fmt_v(result.vs_v),
         "vd": fmt_v(result.vd_v),
+        "vds_min": fmt_v(result.vds_min_v) if result.vds_min_v is not None else "—",
+        "pd": fmt_mw(result.pd_w) if result.pd_w is not None else "—",
     }
+
+
+def device_line(circuit: CircuitInput) -> str:
+    dev = circuit.device
+    if dev.family == FAMILY_EMOSFET:
+        return f"VT = {fmt_v(dev.vt_v)} · K = {dev.k_a_v2 * 1e3:.3f} mA/V²"
+    return f"VP = {fmt_v(dev.vp_v)} · IDSS = {fmt_ma(dev.idss_a)}"
 
 
 @app.get("/")
@@ -151,8 +177,10 @@ def index():
     result = None
     equations = ()
     transfer_svg = load_svg = schematic_svg = None
+    device_text = ""
     if not errors:
         circuit = build_circuit(case_id, values)
+        device_text = device_line(circuit)
         result = solve_q_point(circuit)
         equations = report.equation_lines(circuit, result)
         if result.status != STATUS_ERROR:
@@ -169,6 +197,7 @@ def index():
                     "vdd": circuit.vdd_v,
                     "rd": circuit.rd_ohm,
                     "rs": circuit.rs_ohm,
+                    "rg": circuit.rg_ohm,
                     "r1": circuit.r1_ohm,
                     "r2": circuit.r2_ohm,
                     "vg": circuit.vg_v,
@@ -185,6 +214,7 @@ def index():
         errors=errors,
         result=result,
         display=display_values(result),
+        device_text=device_text,
         equations=equations,
         transfer_svg=transfer_svg,
         load_svg=load_svg,
@@ -192,6 +222,7 @@ def index():
         field_labels=FIELD_LABELS,
         field_units=FIELD_UNITS,
         status_labels=STATUS_LABELS_TH,
+        region_labels=REGION_LABELS_TH,
     )
 
 

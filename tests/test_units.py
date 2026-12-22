@@ -33,6 +33,12 @@ class TestFormatting(unittest.TestCase):
     def test_fmt_ohm_plain(self):
         self.assertEqual(units.fmt_ohm(200.0), "200 Ω")
 
+    def test_fmt_ohm_mega(self):
+        self.assertEqual(units.fmt_ohm(1_000_000.0), "1 MΩ")
+
+    def test_fmt_mw(self):
+        self.assertEqual(units.fmt_mw(0.018), "18.000 mW")
+
 
 if __name__ == "__main__":
     unittest.main()

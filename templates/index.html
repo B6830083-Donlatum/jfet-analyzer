@@ -53,11 +53,13 @@
   <section class="card">
     <h2>ผลการวิเคราะห์ · {{ case_id }} · {{ case_def.label_th }}</h2>
     <p class="badge badge-{{ result.status }}">{{ status_labels[result.status] }}</p>
+    {% if device_text %}<p class="device-line">{{ device_text }}</p>{% endif %}
     <p class="message">{{ result.message_th }}</p>
     {% if display %}
     <table class="qtable">
       <tr><th>IDQ</th><td>{{ display.idq }}</td><th>VGSQ</th><td>{{ display.vgsq }}</td></tr>
-      <tr><th>VDSQ</th><td>{{ display.vdsq }}</td><th>Region</th><td>{{ result.region or "—" }}</td></tr>
+      <tr><th>VDSQ</th><td>{{ display.vdsq }}</td><th>VDS(min)</th><td>{{ display.vds_min }}</td></tr>
+      <tr><th>PD</th><td>{{ display.pd }}</td><th>Region</th><td>{{ region_labels.get(result.region, "—") }}</td></tr>
       <tr><th>VG</th><td>{{ display.vg }}</td><th>VS</th><td>{{ display.vs }}</td></tr>
       <tr><th>VD</th><td>{{ display.vd }}</td><th></th><td></td></tr>
     </table>
